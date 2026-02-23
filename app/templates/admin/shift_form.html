@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'new' %}{{ t('shift_new') }}{% else %}{{ t('shift_edit') }}{% endif %} - MICD{% endblock %}
+{% block page_title %}{% if action == 'new' %}{{ t('shift_new') }}{% else %}{{ t('shift_edit') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_name') }} *</label>
+                        <input type="text" name="name" class="form-control" value="{{ shift.name if shift else '' }}" required placeholder="ex: Diurno">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ t('shift_start') }} *</label>
+                            <input type="text" name="start_time" class="form-control" value="{{ shift.start_time if shift else '' }}" required placeholder="07:00">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ t('shift_end') }} *</label>
+                            <input type="text" name="end_time" class="form-control" value="{{ shift.end_time if shift else '' }}" required placeholder="19:00">
+                        </div>
+                    </div>
+                    {% if action == 'edit' %}
+                    <div class="mb-3 mt-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="active" id="active" {% if shift.active %}checked{% endif %}>
+                            <label class="form-check-label" for="active">{{ t('field_active') }}</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ t('btn_save') }}</button>
+                        <a href="{{ url_for('admin.shifts') }}" class="btn btn-outline-secondary">{{ t('btn_cancel') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MICD Stevedore System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1a365d;
+            --primary-light: #2c5282;
+            --accent: #3182ce;
+            --sidebar-width: 265px;
+        }
+        body {
+            background: #f7fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-height: 100vh;
+            background: var(--primary);
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── Logo area ── */
+        .sidebar-logo {
+            padding: 0.7rem 0.8rem 0.55rem 0.8rem;
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+        .sidebar-logo-micd {
+            font-family: 'Arial Black', 'Arial Bold', Impact, Arial, sans-serif;
+            font-weight: 900;
+            font-size: 2.55rem;
+            letter-spacing: 0.04em;
+            color: #0d0d0d;
+            line-height: 1;
+        }
+        .sidebar-logo-sub {
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: #1a365d;
+            letter-spacing: 0.04em;
+            text-align: center;
+            margin-top: 0.18rem;
+            text-transform: uppercase;
+        }
+
+        /* ── Nav ── */
+        .sidebar-nav { padding: 0.4rem 0; flex: 1; overflow-y: auto; }
+        .sidebar-nav .nav-section {
+            color: rgba(255,255,255,0.38);
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            padding: 0.6rem 1rem 0.2rem 1rem;
+            margin-top: 0.3rem;
+        }
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.75);
+            padding: 0.58rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.855rem;
+            transition: all 0.18s;
+            border-left: 3px solid transparent;
+            text-decoration: none;
+        }
+        .sidebar-nav .nav-link:hover,
+        .sidebar-nav .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,0.1);
+            border-left-color: #90cdf4;
+        }
+        .sidebar-nav .nav-link i { width: 18px; text-align: center; flex-shrink: 0; }
+
+        /* ── Admin submenu ── */
+        .nav-submenu-toggle {
+            cursor: pointer;
+            user-select: none;
+        }
+        .nav-submenu-toggle .submenu-arrow {
+            margin-left: auto;
+            font-size: 0.7rem;
+            transition: transform 0.2s;
+            opacity: 0.6;
+        }
+        .nav-submenu-toggle.open .submenu-arrow {
+            transform: rotate(180deg);
+        }
+        .nav-submenu {
+            display: none;
+            background: rgba(0,0,0,0.15);
+        }
+        .nav-submenu.open { display: block; }
+        .nav-submenu .nav-link {
+            font-size: 0.82rem;
+            padding-left: 2.3rem;
+            border-left: 3px solid transparent;
+            color: rgba(255,255,255,0.65);
+        }
+        .nav-submenu .nav-link:hover,
+        .nav-submenu .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,0.08);
+            border-left-color: #63b3ed;
+        }
+
+        /* ── Footer / logout ── */
+        .sidebar-footer {
+            padding: 0.85rem 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.22);
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 0.65rem;
+        }
+        .sidebar-user .user-avatar {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; font-weight: 700; color: #fff;
+            flex-shrink: 0;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-name {
+            color: #fff; font-size: 0.82rem; font-weight: 600;
+            line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-role {
+            color: rgba(255,255,255,0.5); font-size: 0.72rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .btn-logout {
+            display: flex; align-items: center; gap: 0.5rem;
+            width: 100%; padding: 0.5rem 0.8rem;
+            background: rgba(220,53,69,0.18);
+            border: 1px solid rgba(220,53,69,0.35);
+            border-radius: 6px;
+            color: rgba(255,200,200,0.9);
+            font-size: 0.82rem; font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-logout:hover {
+            background: rgba(220,53,69,0.45);
+            border-color: rgba(220,53,69,0.7);
+            color: #fff;
+        }
+
+        /* ── Main content ── */
+        .main-content { margin-left: var(--sidebar-width); min-height: 100vh; }
+        .topbar {
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.75rem 1.5rem;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .topbar .page-title { font-size: 1.1rem; font-weight: 600; color: var(--primary); margin: 0; }
+        .content-area { padding: 1.5rem; }
+        .card { border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.07); border-radius: 8px; }
+        .card-header { border-bottom: 1px solid #e2e8f0; background: transparent; }
+        .stat-card {
+            border-radius: 8px; padding: 1.2rem; color: #fff;
+            display: flex; align-items: center; gap: 1rem;
+        }
+        .stat-card .stat-icon { font-size: 2rem; opacity: 0.8; }
+        .stat-card .stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+        .stat-card .stat-label { font-size: 0.8rem; opacity: 0.85; }
+        .badge-status-submitted { background: #d69e2e; color: #fff; }
+        .badge-status-approved_internal { background: #2b6cb0; color: #fff; }
+        .badge-status-changes_requested { background: #c53030; color: #fff; }
+        .badge-status-validated { background: #276749; color: #fff; }
+        .badge-status-hse_pending { background: #0d9488; color: #fff; }
+        .badge-status-reconciliation_pending { background: #553c9a; color: #fff; }
+        .badge-status-reconciled { background: #553c9a; color: #fff; }
+        .badge-status-rejected { background: #4a5568; color: #fff; }
+        .workflow-step {
+            display: flex; align-items: flex-start; gap: 0.75rem;
+            padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0;
+        }
+        .workflow-step:last-child { border-bottom: none; }
+        .step-icon {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; flex-shrink: 0;
+        }
+        .btn-primary { background: var(--primary); border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-light); border-color: var(--primary-light); }
+        .table th { font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #4a5568; }
+        .table td { vertical-align: middle; font-size: 0.875rem; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar">
+
+    <div class="sidebar-logo">
+        <span class="sidebar-logo-micd">MICD</span>
+        <span class="sidebar-logo-sub">Maputo Intermodal Container Depot</span>
+    </div>
+
+    <!-- ── Navigation ── -->
+    <nav class="sidebar-nav">
+        <span class="nav-section">{{ t('nav_main') }}</span>
+        <a href="{{ url_for('req.dashboard') }}" class="nav-link {% if request.endpoint == 'req.dashboard' %}active{% endif %}">
+            <i class="fas fa-tachometer-alt"></i> {{ t('nav_dashboard') }}
+        </a>
+        <a href="{{ url_for('req.list_requisitions') }}" class="nav-link {% if request.endpoint in ['req.list_requisitions', 'req.view_requisition'] %}active{% endif %}">
+            <i class="fas fa-list-alt"></i> {{ t('nav_requisitions') }}
+        </a>
+        {% if current_user.can_create_requisition() %}
+        <a href="{{ url_for('req.new_requisition') }}" class="nav-link {% if request.endpoint == 'req.new_requisition' %}active{% endif %}">
+            <i class="fas fa-plus-circle"></i> {{ t('nav_new_requisition') }}
+        </a>
+        {% endif %}
+
+        <span class="nav-section">{{ t('nav_reports') }}</span>
+        <a href="{{ url_for('reports.index') }}" class="nav-link {% if 'reports' in (request.endpoint or '') %}active{% endif %}">
+            <i class="fas fa-chart-bar"></i> {{ t('nav_reports') }}
+        </a>
+
+        {% if current_user.is_admin() %}
+        {% set admin_active = request.endpoint and request.endpoint.startswith('admin.') %}
+        <span class="nav-section">{{ t('nav_administration') }}</span>
+
+        <!-- Painel Admin toggle -->
+        <div class="nav-link nav-submenu-toggle {% if admin_active %}open active{% endif %}"
+             id="adminMenuToggle" onclick="toggleAdminMenu()">
+            <i class="fas fa-cog"></i>
+            <span>{{ t('nav_admin_panel') }}</span>
+            <i class="fas fa-chevron-down submenu-arrow"></i>
+        </div>
+
+        <!-- Submenu admin -->
+        <div class="nav-submenu {% if admin_active %}open{% endif %}" id="adminSubmenu">
+            <a href="{{ url_for('admin.index') }}" class="nav-link {% if admin_active %}active{% endif %}">
+                <i class="fas fa-th-large"></i> {{ t('nav_overview') }}
+            </a>
+        </div>
+        {% endif %}
+    </nav>
+
+    <!-- ── Footer: user + logout ── -->
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="user-avatar">{{ current_user.name[0].upper() }}</div>
+            <div class="user-info">
+                <div class="user-name">{{ current_user.name }}</div>
+                <div class="user-role">{{ current_user.role_label }}</div>
+            </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn-logout">
+            <i class="fas fa-sign-out-alt"></i> {{ t('nav_end_session') }}
+        </a>
+    </div>
+</div>
+
+<!-- ── Main content ── -->
+<div class="main-content">
+    <div class="topbar">
+        <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary">{{ current_user.role_label }}</span>
+            <!-- Language selector -->
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-1"
+                        type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                        style="font-size:0.78rem;padding:0.25rem 0.55rem;">
+                    <i class="fas fa-globe" style="font-size:0.75rem;"></i>
+                    {{ 'PT' if lang == 'pt' else 'EN' }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" style="min-width:100px;font-size:0.82rem;">
+                    <li>
+                        <a class="dropdown-item {% if lang == 'pt' %}active{% endif %}"
+                           href="{{ url_for('auth.set_lang', lang='pt') }}">
+                            🇲🇿 Português
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item {% if lang == 'en' %}active{% endif %}"
+                           href="{{ url_for('auth.set_lang', lang='en') }}">
+                            🇬🇧 English
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function toggleAdminMenu() {
+    const toggle = document.getElementById('adminMenuToggle');
+    const submenu = document.getElementById('adminSubmenu');
+    if (toggle && submenu) {
+        toggle.classList.toggle('open');
+        submenu.classList.toggle('open');
+    }
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

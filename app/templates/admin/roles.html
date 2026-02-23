@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('roles_title') }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ t('roles_title') }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <p class="text-muted small mb-0">
+        {% if lang == 'pt' %}
+        Os roles definem o conjunto de permissões padrão de cada utilizador.
+        As permissões podem ser ajustadas individualmente na secção
+        <a href="{{ url_for('admin.permissions') }}">{{ t('admin_permissions') }}</a>.
+        {% else %}
+        Roles define the default set of permissions for each user.
+        Permissions can be individually adjusted in the
+        <a href="{{ url_for('admin.permissions') }}">{{ t('admin_permissions') }}</a> section.
+        {% endif %}
+    </p>
+</div>
+
+<div class="row g-3">
+    {% for rc in roles_config %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card h-100" style="border-left: 4px solid
+            {% if rc.key == 'admin' %}#1a365d
+            {% elif rc.key == 'visualizador' %}#6c757d
+            {% elif rc.key == 'requisitor' %}#2b6cb0
+            {% elif rc.key == 'supervisor_interno' %}#276749
+            {% elif rc.key == 'supervisor_estiva' %}#744210
+            {% elif rc.key == 'validador' %}#553c9a
+            {% elif rc.key == 'reconciliador' %}#9c4221
+            {% else %}#4a5568{% endif %};">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between mb-2">
+                    <div>
+                        <h6 class="mb-0 fw-bold">
+                            <i class="fas
+                                {% if rc.key == 'admin' %}fa-crown
+                                {% elif rc.key == 'visualizador' %}fa-eye
+                                {% elif rc.key == 'requisitor' %}fa-file-alt
+                                {% elif rc.key == 'supervisor_interno' %}fa-user-tie
+                                {% elif rc.key == 'supervisor_estiva' %}fa-industry
+                                {% elif rc.key == 'validador' %}fa-check-circle
+                                {% elif rc.key == 'reconciliador' %}fa-balance-scale
+                                {% else %}fa-user{% endif %}
+                                me-2 text-muted"></i>{{ rc.label }}
+                        </h6>
+                        <small class="text-muted">{{ rc.desc }}</small>
+                    </div>
+                    <span class="badge bg-secondary ms-2 flex-shrink-0">
+                        {{ role_user_counts.get(rc.key, 0) }}
+                        {% if lang == 'pt' %}utilizador{{ 'es' if role_user_counts.get(rc.key, 0) != 1 else '' }}
+                        {% else %}user{{ 's' if role_user_counts.get(rc.key, 0) != 1 else '' }}{% endif %}
+                    </span>
+                </div>
+
+                <hr class="my-2">
+
+                <div class="mb-3">
+                    <div class="small fw-semibold text-muted mb-1">{{ t('roles_default_perms') }}:</div>
+                    {% for action, label in permission_actions %}
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        {% if action in rc.perms %}
+                        <i class="fas fa-check-circle text-success" style="font-size:0.8rem;width:14px;"></i>
+                        {% else %}
+                        <i class="fas fa-times-circle text-danger" style="font-size:0.8rem;width:14px;opacity:0.35;"></i>
+                        {% endif %}
+                        <span class="small {% if action not in rc.perms %}text-muted{% endif %}" style="font-size:0.78rem;">
+                            {{ label }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <a href="{{ url_for('admin.view_role', role_key=rc.key) }}"
+                   class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="fas fa-users me-1"></i>{{ t('roles_users_with_role') }}
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

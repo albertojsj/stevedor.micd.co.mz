@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'new' %}Novo Trabalhador{% else %}Editar Trabalhador{% endif %} - MICD Stevedore{% endblock %}
+{% block page_title %}{% if action == 'new' %}Novo Trabalhador{% else %}Editar Trabalhador{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nome Completo *</label>
+                        <input type="text" name="name" class="form-control" value="{{ staff.name if staff else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Número de Funcionário *</label>
+                        <input type="text" name="employee_id" class="form-control" value="{{ staff.employee_id if staff else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Categoria *</label>
+                        <select name="category" class="form-select" required>
+                            <option value="">Selecionar...</option>
+                            {% for ot in operator_types %}
+                            <option value="{{ ot.name }}" {% if staff and staff.category == ot.name %}selected{% endif %}>{{ ot.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if action == 'edit' %}
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="active" id="active" {% if staff.active %}checked{% endif %}>
+                            <label class="form-check-label" for="active">Trabalhador Ativo</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Guardar</button>
+                        <a href="{{ url_for('admin.staff') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

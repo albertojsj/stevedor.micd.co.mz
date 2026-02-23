@@ -1,0 +1,628 @@
+{% extends 'base.html' %}
+{% block title %}{{ requisition.ref_number }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ requisition.ref_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .alloc-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .alloc-row select { flex: 2; min-width: 0; }
+    .alloc-row input[type=number] { flex: 1; min-width: 60px; max-width: 80px; }
+    .alloc-company-block { border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.75rem; background: #f8fafc; }
+    .alloc-total { font-size: 0.82rem; font-weight: 700; }
+    .alloc-total.ok   { color: #276749; }
+    .alloc-total.over { color: #c53030; }
+    .alloc-total.under{ color: #744210; }
+    .alloc-total-bar { height: 4px; border-radius: 2px; margin-top: 4px; transition: width 0.2s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Left: Details -->
+    <div class="col-lg-8">
+        <!-- Header card -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div>
+                        <h5 class="mb-1">{{ requisition.ref_number }}</h5>
+                        <div class="text-muted small">
+                            {{ t('req_view_created_by') }} <strong>{{ requisition.creator.name }}</strong>
+                            {{ t('req_view_created_at') }} {{ requisition.created_at.strftime('%d/%m/%Y %H:%M') }}
+                        </div>
+                    </div>
+                    <span class="badge badge-status-{{ requisition.status }} fs-6">{{ requisition.status_label }}</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <div class="text-muted small">{{ t('dash_req_date') }}</div>
+                            <div class="fw-bold">{{ requisition.requisition_date.strftime('%d/%m/%Y') }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <div class="text-muted small">{{ t('req_shift') }}</div>
+                            <div class="fw-bold">{{ requisition.shift.name if requisition.shift else '-' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <div class="text-muted small">{{ t('req_view_total_workers') }}</div>
+                            <div class="fw-bold fs-5">{{ requisition.total_workers }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-3">
+                        <div class="bg-light rounded p-2 text-center">
+                            <div class="text-muted small">{{ t('field_divisions') }}</div>
+                            <div class="fw-bold">{{ requisition.items|length }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex gap-2 flex-wrap">
+                <!-- PDF export dropdown -->
+                {% set alloc_companies = [] %}
+                {% for item in requisition.items %}
+                    {% for sl in item.staff_lines %}
+                        {% for alloc in sl.allocations %}
+                            {% if alloc.company not in alloc_companies %}
+                                {% set _ = alloc_companies.append(alloc.company) %}
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                {% endfor %}
+                <div class="btn-group">
+                    <a href="{{ url_for('req.download_pdf', req_id=requisition.id) }}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="fas fa-file-pdf me-1"></i>{{ t('btn_export_pdf') }}
+                    </a>
+                    {% if alloc_companies %}
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger dropdown-toggle dropdown-toggle-split"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="visually-hidden">{{ t('btn_export_pdf') }}</span>
+                    </button>
+                    <ul class="dropdown-menu shadow-sm">
+                        <li>
+                            <span class="dropdown-item-text small text-muted fw-semibold">
+                                <i class="fas fa-file-pdf me-1 text-danger"></i>{{ t('req_export_for') }}
+                            </span>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('req.download_pdf', req_id=requisition.id) }}">
+                                <i class="fas fa-layer-group me-2 text-secondary"></i>{{ t('req_export_all') }}
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        {% for co in alloc_companies %}
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('req.download_pdf', req_id=requisition.id, company_id=co.id) }}">
+                                <i class="fas fa-industry me-2 text-primary"></i>{{ co.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% if requisition.validation_document_path %}
+                <a href="{{ url_for('req.download_validation_doc', req_id=requisition.id) }}" class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-file-download me-1"></i>{{ t('req_validation_doc') }}
+                </a>
+                {% endif %}
+                {% if requisition.hse_document_path %}
+                <a href="{{ url_for('req.download_hse_doc', req_id=requisition.id) }}" class="btn btn-sm btn-outline-info">
+                    <i class="fas fa-shield-alt me-1"></i>{{ t('req_hse_doc') }}
+                </a>
+                {% endif %}
+                <a href="{{ url_for('req.list_requisitions') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>{{ t('btn_back') }}
+                </a>
+            </div>
+        </div>
+
+        <!-- Items per division -->
+        {% for item in requisition.items %}
+        <div class="card mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0">
+                    <i class="fas fa-building me-2 text-primary"></i>{{ item.division.name }}
+                    <span class="badge bg-secondary ms-1">{{ item.division.code }}</span>
+                    {% if item.division.department %}
+                    <span class="badge bg-light text-dark ms-1">{{ item.division.department.name }}</span>
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if item.get_bookings() %}
+                <div class="mb-2">
+                    <span class="text-muted small fw-bold">{{ t('req_view_bookings') }}:</span>
+                    {% for bk in item.get_bookings() %}
+                    <span class="badge bg-info text-dark me-1">{{ bk }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ t('req_view_staff_type') }}</th>
+                                <th class="text-center">{{ t('req_view_requested') }}</th>
+                                <th>{{ t('req_view_alloc_by_co') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sl in item.staff_lines %}
+                            {% if sl.requested_qty > 0 %}
+                            <tr>
+                                <td>{{ sl.operator_type.name }}</td>
+                                <td class="text-center"><span class="badge bg-primary">{{ sl.requested_qty }}</span></td>
+                                <td>
+                                    {% if sl.allocations %}
+                                        {% for alloc in sl.allocations %}
+                                        <span class="badge bg-success me-1">{{ alloc.company.name }}: {{ alloc.quantity }}</span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted small">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <td class="fw-bold">{{ t('field_total') }}</td>
+                                <td class="text-center fw-bold">{{ item.total_requested }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% if item.notes %}
+                <div class="mt-2 text-muted small"><i class="fas fa-sticky-note me-1"></i>{{ item.notes }}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Right: Workflow -->
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="fas fa-project-diagram me-2"></i>{{ t('wf_approval_flow') }}</h6>
+            </div>
+            <div class="card-body p-3">
+                <!-- Step 1 -->
+                <div class="workflow-step">
+                    <div class="step-icon bg-success text-white"><i class="fas fa-check"></i></div>
+                    <div>
+                        <div class="fw-semibold small">{{ t('wf_submission') }}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ requisition.creator.name }}<br>{{ requisition.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+                    </div>
+                </div>
+                <!-- Step 2: Aprovação + Alocação -->
+                {% set past_approve = requisition.status in ['approved_internal','hse_pending','reconciliation_pending','reconciled','rejected'] %}
+                <div class="workflow-step">
+                    <div class="step-icon {% if past_approve %}bg-success text-white{% elif requisition.status == 'changes_requested' %}bg-danger text-white{% elif requisition.status == 'submitted' %}bg-warning text-white{% else %}bg-light text-muted{% endif %}">
+                        {% if past_approve %}<i class="fas fa-check"></i>
+                        {% elif requisition.status == 'changes_requested' %}<i class="fas fa-edit"></i>
+                        {% elif requisition.status == 'submitted' %}<i class="fas fa-clock"></i>
+                        {% else %}<i class="fas fa-circle"></i>{% endif %}
+                    </div>
+                    <div>
+                        <div class="fw-semibold small">{{ t('wf_approval_alloc') }}</div>
+                        {% if requisition.approver_internal %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ requisition.approver_internal.name }}<br>{{ requisition.approved_internal_at.strftime('%d/%m/%Y %H:%M') if requisition.approved_internal_at else '' }}</div>
+                        {% elif requisition.status == 'changes_requested' %}
+                        <div class="text-danger" style="font-size:0.75rem;">{{ t('wf_changes_requested') }}</div>
+                        {% else %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ t('wf_waiting') }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Step 3: Validação -->
+                {% set past_validate = requisition.status in ['hse_pending','reconciliation_pending','reconciled'] %}
+                <div class="workflow-step">
+                    <div class="step-icon {% if past_validate %}bg-success text-white{% elif requisition.status == 'rejected' %}bg-danger text-white{% elif requisition.status == 'approved_internal' %}bg-warning text-white{% else %}bg-light text-muted{% endif %}">
+                        {% if past_validate %}<i class="fas fa-check"></i>
+                        {% elif requisition.status == 'rejected' %}<i class="fas fa-times"></i>
+                        {% elif requisition.status == 'approved_internal' %}<i class="fas fa-clock"></i>
+                        {% else %}<i class="fas fa-circle"></i>{% endif %}
+                    </div>
+                    <div>
+                        <div class="fw-semibold small">{{ t('wf_validation') }}</div>
+                        {% if requisition.validator %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ requisition.validator.name }}<br>{{ requisition.validated_at.strftime('%d/%m/%Y %H:%M') if requisition.validated_at else '' }}</div>
+                        {% else %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ t('wf_waiting') }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Step 4: HSE Upload -->
+                {% set hse_done = requisition.hse_uploader is not none and requisition.status in ['reconciliation_pending','reconciled'] %}
+                <div class="workflow-step">
+                    <div class="step-icon {% if hse_done %}bg-success text-white{% elif requisition.status == 'hse_pending' %}bg-warning text-white{% else %}bg-light text-muted{% endif %}">
+                        {% if hse_done %}<i class="fas fa-check"></i>
+                        {% elif requisition.status == 'hse_pending' %}<i class="fas fa-clock"></i>
+                        {% else %}<i class="fas fa-circle"></i>{% endif %}
+                    </div>
+                    <div>
+                        <div class="fw-semibold small">{{ t('wf_hse_upload') }}</div>
+                        {% if hse_done %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ requisition.hse_uploader.name }}<br>{{ requisition.hse_uploaded_at.strftime('%d/%m/%Y %H:%M') if requisition.hse_uploaded_at else '' }}</div>
+                        {% else %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ t('wf_waiting') }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <!-- Step 5: Reconciliação -->
+                <div class="workflow-step">
+                    <div class="step-icon {% if requisition.status == 'reconciled' %}bg-success text-white{% elif requisition.status == 'reconciliation_pending' %}bg-warning text-white{% else %}bg-light text-muted{% endif %}">
+                        {% if requisition.status == 'reconciled' %}<i class="fas fa-check"></i>
+                        {% elif requisition.status == 'reconciliation_pending' %}<i class="fas fa-clock"></i>
+                        {% else %}<i class="fas fa-circle"></i>{% endif %}
+                    </div>
+                    <div>
+                        <div class="fw-semibold small">{{ t('wf_reconciliation') }}</div>
+                        {% if requisition.reconciled_by %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ requisition.reconciled_by.name }}<br>{{ requisition.reconciled_at.strftime('%d/%m/%Y %H:%M') if requisition.reconciled_at else '' }}</div>
+                        {% else %}
+                        <div class="text-muted" style="font-size:0.75rem;">{{ t('wf_waiting') }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Approve + Allocate form -->
+        {% if requisition.status == 'submitted' and current_user.can_approve_internal() and current_user.id != requisition.created_by_id %}
+        <div class="card mb-3 border-warning">
+            <div class="card-header bg-warning bg-opacity-10 py-2">
+                <h6 class="mb-0 text-warning"><i class="fas fa-gavel me-2"></i>{{ t('act_approve_alloc') }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('req.approve_internal', req_id=requisition.id) }}" id="approveForm">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ t('act_approval_notes') }}</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+                    </div>
+                    <p class="small fw-semibold mb-2">{{ t('act_alloc_by_company') }}</p>
+
+                    {% for item in requisition.items %}
+                    {% set ns_div = namespace(has_lines=false) %}
+                    {% for sl in item.staff_lines %}{% if sl.requested_qty > 0 %}{% set ns_div.has_lines = true %}{% endif %}{% endfor %}
+                    {% if ns_div.has_lines %}
+                    <div class="mb-2">
+                        <div class="small fw-bold text-primary mb-1">
+                            <i class="fas fa-building me-1"></i>{{ item.division.name }}
+                        </div>
+                        {% for sl in item.staff_lines %}
+                        {% if sl.requested_qty > 0 %}
+                        <div class="alloc-company-block" id="block-{{ sl.id }}">
+                            <div class="small fw-semibold mb-2">
+                                {{ sl.operator_type.name }}
+                                <span class="text-primary ms-1">— {{ sl.requested_qty }} {{ t('act_requested') }}</span>
+                            </div>
+                            <div id="alloc-rows-{{ sl.id }}">
+                                <div class="alloc-row">
+                                    <select name="sl_{{ sl.id }}_company[]"
+                                            class="form-select form-select-sm alloc-select"
+                                            data-sl="{{ sl.id }}">
+                                        <option value="">{{ t('act_select_company') }}</option>
+                                        {% for co in companies %}
+                                        <option value="{{ co.id }}">{{ co.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="number"
+                                           name="sl_{{ sl.id }}_qty[]"
+                                           class="form-control form-control-sm alloc-qty"
+                                           data-sl="{{ sl.id }}"
+                                           data-max="{{ sl.requested_qty }}"
+                                           min="0" value="0"
+                                           oninput="updateAllocTotal({{ sl.id }}, {{ sl.requested_qty }})">
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <button type="button"
+                                        class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                        data-sl="{{ sl.id }}"
+                                        data-max="{{ sl.requested_qty }}"
+                                        onclick="addAllocRow(this)">
+                                    <i class="fas fa-plus me-1"></i>{{ t('admin_esteva_companies') }}
+                                </button>
+                                <span class="alloc-total under" id="alloc-total-{{ sl.id }}">
+                                    {{ t('field_total') }}: <strong id="alloc-total-val-{{ sl.id }}">0</strong>/{{ sl.requested_qty }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" name="action" value="approve"
+                                class="btn btn-success btn-sm" id="btnApprove">
+                            <i class="fas fa-check me-1"></i>{{ t('act_approve_btn') }}
+                        </button>
+                        <button type="submit" name="action" value="request_changes"
+                                class="btn btn-warning btn-sm">
+                            <i class="fas fa-edit me-1"></i>{{ t('act_request_changes') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if requisition.status == 'submitted' and current_user.id == requisition.created_by_id %}
+        <div class="card mb-3 border-info">
+            <div class="card-body py-2 px-3">
+                <p class="small text-info mb-0"><i class="fas fa-info-circle me-1"></i>{{ t('act_own_req_info') }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Resubmit -->
+        {% if requisition.status == 'changes_requested' and (requisition.created_by_id == current_user.id or current_user.is_admin()) %}
+        <div class="card mb-3 border-danger">
+            <div class="card-header bg-danger bg-opacity-10 py-2">
+                <h6 class="mb-0 text-danger"><i class="fas fa-exclamation-triangle me-2"></i>{{ t('act_changes_title') }}</h6>
+            </div>
+            <div class="card-body">
+                {% if requisition.changes_notes %}
+                <div class="alert alert-warning py-2 small mb-3">{{ requisition.changes_notes }}</div>
+                {% endif %}
+                <form method="POST" action="{{ url_for('req.resubmit', req_id=requisition.id) }}">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-paper-plane me-1"></i>{{ t('act_resubmit') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Validate (only creator) -->
+        {% if requisition.status == 'approved_internal' and current_user.id == requisition.created_by_id %}
+        <div class="card mb-3 border-success">
+            <div class="card-header bg-success bg-opacity-10 py-2">
+                <h6 class="mb-0 text-success"><i class="fas fa-clipboard-check me-2"></i>{{ t('act_validate_title') }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('req.validate_req', req_id=requisition.id) }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ t('act_validate_doc') }}</label>
+                        <input type="file" name="validation_doc" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <div class="form-text">{{ t('act_validate_doc_help') }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">{{ t('field_notes') }} ({{ t('field_optional') }})</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="action" value="validate" class="btn btn-success btn-sm">
+                            <i class="fas fa-check me-1"></i>{{ t('act_confirm_receipt') }}
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">
+                            <i class="fas fa-times me-1"></i>{{ t('act_reject') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- HSE Upload form — only when status is exactly hse_pending (after validation, before HSE upload) -->
+        {% if requisition.status == 'hse_pending' and current_user.can_hse_upload()
+              and requisition.created_by_id != current_user.id
+              and requisition.approved_by_internal_id != current_user.id
+              and requisition.validated_by_id != current_user.id %}
+        <div class="card mb-3" style="border:1px solid #0d9488;">
+            <div class="card-header py-2" style="background:rgba(13,148,136,0.08);">
+                <h6 class="mb-0" style="color:#0d9488;"><i class="fas fa-shield-alt me-2"></i>{{ t('act_hse_title') }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('req.hse_upload', req_id=requisition.id) }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">{{ t('act_hse_doc') }}</label>
+                        <input type="file" name="hse_doc" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png" required>
+                        <div class="form-text">{{ t('act_hse_doc_help') }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">{{ t('field_notes') }} ({{ t('field_optional') }})</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm text-white" style="background:#0d9488;">
+                        <i class="fas fa-upload me-1"></i>{{ t('act_hse_upload_btn') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reconcile — only when status is reconciliation_pending (after HSE upload) -->
+        {% if requisition.status == 'reconciliation_pending'
+              and current_user.can_reconcile()
+              and requisition.created_by_id != current_user.id
+              and requisition.approved_by_internal_id != current_user.id
+              and requisition.validated_by_id != current_user.id
+              and requisition.hse_uploaded_by_id != current_user.id %}
+        <div class="card mb-3" style="border:1px solid #553c9a;">
+            <div class="card-header py-2" style="background:rgba(85,60,154,0.08);">
+                <h6 class="mb-0" style="color:#553c9a;"><i class="fas fa-balance-scale me-2"></i>{{ t('act_reconcile_title') }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('req.reconcile', req_id=requisition.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label small">{{ t('field_notes') }} ({{ t('field_optional') }})</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm text-white" style="background:#553c9a;">
+                        <i class="fas fa-check me-1"></i>{{ t('act_confirm_reconcile') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Notes -->
+        {% if requisition.internal_notes or requisition.validation_notes or requisition.hse_notes or requisition.reconciliation_notes %}
+        <div class="card">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="fas fa-sticky-note me-2"></i>{{ t('act_notes_section') }}</h6>
+            </div>
+            <div class="card-body p-2">
+                {% if requisition.internal_notes %}
+                <div class="mb-2">
+                    <span class="badge bg-warning mb-1">{{ t('act_notes_badge_approval') }}</span>
+                    <p class="small mb-0">{{ requisition.internal_notes }}</p>
+                </div>
+                {% endif %}
+                {% if requisition.validation_notes %}
+                <div class="mb-2">
+                    <span class="badge bg-success mb-1">{{ t('act_notes_badge_validation') }}</span>
+                    <p class="small mb-0">{{ requisition.validation_notes }}</p>
+                </div>
+                {% endif %}
+                {% if requisition.hse_notes %}
+                <div class="mb-2">
+                    <span class="badge mb-1" style="background:#0d9488;">{{ t('act_notes_badge_hse') }}</span>
+                    <p class="small mb-0">{{ requisition.hse_notes }}</p>
+                </div>
+                {% endif %}
+                {% if requisition.reconciliation_notes %}
+                <div>
+                    <span class="badge mb-1" style="background:#553c9a;">{{ t('act_notes_badge_reconciliation') }}</span>
+                    <p class="small mb-0">{{ requisition.reconciliation_notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var SELECT_COMPANY_LABEL = '{{ t('act_select_company') }}';
+var TOTAL_LABEL = '{{ t('field_total') }}';
+
+// ── Company list stored once (avoids quoting issues inside onclick) ───────────
+var ALLOC_COMPANIES = [
+    {% for co in companies %}
+    [{{ co.id }}, {{ co.name | tojson }}]{% if not loop.last %},{% endif %}
+    {% endfor %}
+];
+
+// ── Build options HTML ────────────────────────────────────────────────────────
+function buildCompanyOptions() {
+    var html = '<option value="">' + SELECT_COMPANY_LABEL + '</option>';
+    for (var i = 0; i < ALLOC_COMPANIES.length; i++) {
+        html += '<option value="' + ALLOC_COMPANIES[i][0] + '">' + ALLOC_COMPANIES[i][1] + '</option>';
+    }
+    return html;
+}
+
+// ── Update total counter and colour ──────────────────────────────────────────
+function updateAllocTotal(slId, maxQty) {
+    var inputs = document.querySelectorAll('.alloc-qty[data-sl="' + slId + '"]');
+    var total = 0;
+    inputs.forEach(function(inp) { total += parseInt(inp.value || 0); });
+
+    var valEl = document.getElementById('alloc-total-val-' + slId);
+    var lblEl = document.getElementById('alloc-total-' + slId);
+    if (valEl) valEl.textContent = total;
+    if (lblEl) {
+        lblEl.className = 'alloc-total';
+        if (total === maxQty)     lblEl.className += ' ok';
+        else if (total > maxQty)  lblEl.className += ' over';
+        else                      lblEl.className += ' under';
+    }
+}
+
+// ── Add a new company row (called via data-* on the button) ──────────────────
+function addAllocRow(btn) {
+    var slId   = parseInt(btn.getAttribute('data-sl'));
+    var maxQty = parseInt(btn.getAttribute('data-max'));
+    var container = document.getElementById('alloc-rows-' + slId);
+
+    var row = document.createElement('div');
+    row.className = 'alloc-row';
+    row.innerHTML =
+        '<select name="sl_' + slId + '_company[]" class="form-select form-select-sm">' +
+            buildCompanyOptions() +
+        '</select>' +
+        '<input type="number" name="sl_' + slId + '_qty[]"' +
+               ' class="form-control form-control-sm alloc-qty"' +
+               ' data-sl="' + slId + '" data-max="' + maxQty + '"' +
+               ' min="0" value="0">' +
+        '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-1"' +
+                ' onclick="this.closest(\'.alloc-row\').remove(); updateAllocTotal(' + slId + ',' + maxQty + ');">' +
+            '<i class="fas fa-times"></i>' +
+        '</button>';
+
+    container.appendChild(row);
+
+    // attach live listener
+    row.querySelector('.alloc-qty').addEventListener('input', function() {
+        updateAllocTotal(slId, maxQty);
+    });
+
+    row.querySelector('.alloc-qty').focus();
+    updateAllocTotal(slId, maxQty);
+}
+
+// ── Validate before submit ────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+
+    // attach listeners to the FIRST row inputs already in the page
+    document.querySelectorAll('.alloc-qty').forEach(function(inp) {
+        var slId   = parseInt(inp.getAttribute('data-sl'));
+        var maxQty = parseInt(inp.getAttribute('data-max') || 0);
+        inp.addEventListener('input', function() { updateAllocTotal(slId, maxQty); });
+        updateAllocTotal(slId, maxQty);
+    });
+
+    var form = document.getElementById('approveForm');
+    if (!form) return;
+
+    form.addEventListener('submit', function(e) {
+        // skip validation for "Solicitar Alterações"
+        var active = document.activeElement;
+        if (active && active.value === 'request_changes') return;
+
+        var blocks = form.querySelectorAll('.alloc-company-block');
+        var errors = [];
+
+        blocks.forEach(function(block) {
+            var firstQty = block.querySelector('.alloc-qty');
+            if (!firstQty) return;
+            var slId   = firstQty.getAttribute('data-sl');
+            var maxQty = parseInt(firstQty.getAttribute('data-max') || 0);
+
+            var inputs = block.querySelectorAll('.alloc-qty[data-sl="' + slId + '"]');
+            var total  = 0;
+            inputs.forEach(function(inp) { total += parseInt(inp.value || 0); });
+
+            if (total !== maxQty) {
+                var header = block.querySelector('.small.fw-semibold');
+                var name   = header ? header.firstChild.textContent.trim() : ('Linha ' + slId);
+                errors.push('"' + name + '": ' + TOTAL_LABEL + ' ' + total + '/' + maxQty);
+                var lbl = document.getElementById('alloc-total-' + slId);
+                if (lbl) lbl.className = 'alloc-total over';
+            }
+        });
+
+        if (errors.length > 0) {
+            e.preventDefault();
+            alert(errors.join('\n'));
+        }
+    });
+});
+</script>
+{% endblock %}

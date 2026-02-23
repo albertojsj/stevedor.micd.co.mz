@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('admin_title') }}{% endblock %}
+{% block page_title %}{{ t('admin_panel') }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#1a365d;"><i class="fas fa-users"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ user_count }}</div>
+                <div class="text-muted small">{{ t('admin_users') }}</div>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#6b46c1;"><i class="fas fa-id-badge"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ role_count }}</div>
+                <div class="text-muted small">{{ t('admin_roles') }}</div>
+                <a href="{{ url_for('admin.roles') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#c53030;"><i class="fas fa-shield-alt"></i></div>
+                <div class="fs-3 fw-bold mt-1"></div>
+                <div class="text-muted small">{{ t('admin_permissions') }}</div>
+                <a href="{{ url_for('admin.permissions') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#2c5282;"><i class="fas fa-sitemap"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ department_count }}</div>
+                <div class="text-muted small">{{ t('admin_departments') }}</div>
+                <a href="{{ url_for('admin.departments') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#3182ce;"><i class="fas fa-building"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ division_count }}</div>
+                <div class="text-muted small">{{ t('admin_divisions') }}</div>
+                <a href="{{ url_for('admin.divisions') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#276749;"><i class="fas fa-tools"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ operator_type_count }}</div>
+                <div class="text-muted small">{{ t('admin_operator_types') }}</div>
+                <a href="{{ url_for('admin.operator_types') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#553c9a;"><i class="fas fa-industry"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ esteva_company_count }}</div>
+                <div class="text-muted small">{{ t('admin_esteva_companies') }}</div>
+                <a href="{{ url_for('admin.esteva_companies') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#c05621;"><i class="fas fa-clock"></i></div>
+                <div class="fs-3 fw-bold mt-1">{{ shift_count }}</div>
+                <div class="text-muted small">{{ t('admin_shifts') }}</div>
+                <a href="{{ url_for('admin.shifts') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_manage') }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body py-4">
+                <div style="font-size:2rem;color:#2b6cb0;"><i class="fas fa-history"></i></div>
+                <div class="fs-3 fw-bold mt-1"></div>
+                <div class="text-muted small">{{ t('admin_audit_trail') }}</div>
+                <a href="{{ url_for('admin.audit_trail') }}" class="btn btn-primary btn-sm mt-3">{{ t('btn_view') }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

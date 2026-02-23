@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('admin_permissions') }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ t('perm_title') }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .perm-table th { font-size: 0.72rem; text-align: center; vertical-align: bottom; padding: 0.5rem 0.4rem; }
+    .perm-table td { vertical-align: middle; padding: 0.45rem 0.4rem; }
+    .perm-table thead tr.perm-actions th { background: #1a365d; color: #fff; }
+    .perm-table thead tr.perm-labels th { background: #edf2f7; font-size: 0.65rem; color: #4a5568; }
+    .perm-icon { font-size: 1.1rem; }
+    .perm-check-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .role-default-dot { width: 6px; height: 6px; border-radius: 50%; background: #a0aec0; display: inline-block; }
+    .role-default-dot.active { background: #48bb78; }
+    .form-check-input { width: 1.1em; height: 1.1em; cursor: pointer; }
+    .user-row:hover { background: #f7fafc; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+    .perm-section-title { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; color: #718096; font-weight: 700; }
+    .save-btn { padding: 0.25rem 0.7rem; font-size: 0.8rem; }
+    .col-user { min-width: 180px; }
+    .col-role { min-width: 110px; }
+    .col-perm { width: 80px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Legend -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body py-2">
+                <div class="d-flex flex-wrap gap-4 align-items-center">
+                    <div class="legend-item">
+                        <input type="checkbox" class="form-check-input" checked disabled>
+                        <span>{% if lang == 'pt' %}Permissão explícita activa{% else %}Explicit permission active{% endif %}</span>
+                    </div>
+                    <div class="legend-item">
+                        <input type="checkbox" class="form-check-input" disabled>
+                        <span>{% if lang == 'pt' %}Permissão explícita inactiva{% else %}Explicit permission inactive{% endif %}</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="role-default-dot active"></span>
+                        <span>{{ t('perm_legend_granted') }}</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="role-default-dot"></span>
+                        <span>{% if lang == 'pt' %}Não incluído no role{% else %}Not included in role{% endif %}</span>
+                    </div>
+                    <div class="ms-auto text-muted small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {% if lang == 'pt' %}Permissões explícitas têm prioridade sobre o role do utilizador.
+                        {% else %}Explicit permissions take priority over the user's role.{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% for user in users %}
+<form id="form-perm-{{ user.id }}"
+      method="POST"
+      action="{{ url_for('admin.save_permissions', user_id=user.id) }}">
+</form>
+{% endfor %}
+
+<!-- Permissions Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0"><i class="fas fa-shield-alt me-2"></i>
+            {% if lang == 'pt' %}Permissões por Utilizador{% else %}Permissions by User{% endif %}
+        </h6>
+        <span class="badge bg-secondary">{{ users|length }}
+            {% if lang == 'pt' %}utilizadores{% else %}users{% endif %}
+        </span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered perm-table mb-0">
+                <thead>
+                    <tr class="perm-actions">
+                        <th class="col-user text-start">{% if lang == 'pt' %}Utilizador{% else %}User{% endif %}</th>
+                        <th class="col-role text-start">{{ t('field_role') }}</th>
+                        {% for action, label in permission_actions %}
+                        <th class="col-perm">
+                            {% if action == 'can_requisitar' %}<i class="fas fa-plus-circle text-info perm-icon"></i>
+                            {% elif action == 'can_aprovar' %}<i class="fas fa-check-circle text-success perm-icon"></i>
+                            {% elif action == 'can_alocar' %}<i class="fas fa-users-cog text-warning perm-icon"></i>
+                            {% elif action == 'can_validar' %}<i class="fas fa-clipboard-check text-primary perm-icon"></i>
+                            {% elif action == 'can_reconciliar' %}<i class="fas fa-balance-scale text-secondary perm-icon"></i>
+                            {% elif action == 'can_visualizar' %}<i class="fas fa-eye text-info perm-icon"></i>
+                            {% elif action == 'can_admin' %}<i class="fas fa-cog text-danger perm-icon"></i>
+                            {% else %}<i class="fas fa-key perm-icon"></i>{% endif %}
+                        </th>
+                        {% endfor %}
+                        <th style="width:90px;"></th>
+                    </tr>
+                    <tr class="perm-labels">
+                        <th class="text-start perm-section-title">{% if lang == 'pt' %}Nome / Email{% else %}Name / Email{% endif %}</th>
+                        <th class="text-start perm-section-title">{% if lang == 'pt' %}Cargo{% else %}Role{% endif %}</th>
+                        {% for action, label in permission_actions %}
+                        <th class="perm-section-title">{{ label.split('(')[0].strip() }}</th>
+                        {% endfor %}
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="user-row">
+                        <td class="col-user">
+                            <div class="fw-semibold" style="font-size:0.85rem;">{{ user.name }}</div>
+                            <div class="text-muted" style="font-size:0.72rem;">{{ user.email }}</div>
+                        </td>
+                        <td class="col-role">
+                            <span class="badge
+                                {% if user.role == 'admin' %}bg-danger
+                                {% elif user.role == 'supervisor_interno' %}bg-primary
+                                {% elif user.role == 'requisitor' %}bg-info text-dark
+                                {% elif user.role == 'validador' %}bg-success
+                                {% elif user.role == 'reconciliador' %}bg-secondary
+                                {% elif user.role == 'visualizador' %}bg-light text-dark border
+                                {% else %}bg-light text-dark{% endif %}">
+                                {{ user.role_label }}
+                            </span>
+                        </td>
+                        {% for action, label in permission_actions %}
+                        {% set has_explicit = action in (user_perms[user.id] if user.id in user_perms else []) %}
+                        {% set in_role = action in (role_default_perms[user.role] if user.role in role_default_perms else []) %}
+                        <td class="col-perm text-center">
+                            <div class="perm-check-wrap">
+                                <input type="checkbox"
+                                       name="perm_{{ action }}"
+                                       form="form-perm-{{ user.id }}"
+                                       {% if has_explicit %}checked{% endif %}
+                                       class="form-check-input"
+                                       title="{{ label }}">
+                                <span class="role-default-dot {% if in_role %}active{% endif %}"
+                                      title="{% if in_role %}{{ t('perm_legend_granted') }} {{ user.role_label }}{% else %}{% if lang == 'pt' %}Não incluído no role{% else %}Not included in role{% endif %}{% endif %}"></span>
+                            </div>
+                        </td>
+                        {% endfor %}
+                        <td class="text-center">
+                            <button type="submit"
+                                    form="form-perm-{{ user.id }}"
+                                    class="btn btn-primary save-btn">
+                                <i class="fas fa-save me-1"></i>{{ t('btn_save') }}
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Permission descriptions -->
+<div class="card mt-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>
+            {% if lang == 'pt' %}Descrição das Permissões{% else %}Permission Descriptions{% endif %}
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            {% for action, label in permission_actions %}
+            <div class="col-md-6 col-lg-4">
+                <div class="d-flex gap-2 p-2" style="background:#f7fafc;border-radius:6px;border:1px solid #e2e8f0;">
+                    <div style="width:30px;text-align:center;padding-top:2px;">
+                        {% if action == 'can_requisitar' %}<i class="fas fa-plus-circle text-info"></i>
+                        {% elif action == 'can_aprovar' %}<i class="fas fa-check-circle text-success"></i>
+                        {% elif action == 'can_alocar' %}<i class="fas fa-users-cog text-warning"></i>
+                        {% elif action == 'can_validar' %}<i class="fas fa-clipboard-check text-primary"></i>
+                        {% elif action == 'can_reconciliar' %}<i class="fas fa-balance-scale text-secondary"></i>
+                        {% elif action == 'can_visualizar' %}<i class="fas fa-eye text-info"></i>
+                        {% elif action == 'can_admin' %}<i class="fas fa-cog text-danger"></i>
+                        {% else %}<i class="fas fa-key"></i>{% endif %}
+                    </div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:0.82rem;">{{ label }}</div>
+                        <div class="text-muted" style="font-size:0.72rem;">
+                            {% if action == 'can_requisitar' %}{% if lang == 'pt' %}Permite criar e submeter novas requisições de pessoal.{% else %}Allows creating and submitting new staff requisitions.{% endif %}
+                            {% elif action == 'can_aprovar' %}{% if lang == 'pt' %}Permite aprovar ou rejeitar requisições submetidas.{% else %}Allows approving or rejecting submitted requisitions.{% endif %}
+                            {% elif action == 'can_alocar' %}{% if lang == 'pt' %}Permite distribuir os trabalhadores alocados por empresa de estiva.{% else %}Allows distributing allocated workers by stevedore company.{% endif %}
+                            {% elif action == 'can_validar' %}{% if lang == 'pt' %}Permite confirmar a recepção do pessoal (apenas o criador da requisição).{% else %}Allows confirming staff receipt (only the requisition creator).{% endif %}
+                            {% elif action == 'can_reconciliar' %}{% if lang == 'pt' %}Permite reconciliar e fechar o ciclo da requisição.{% else %}Allows reconciling and closing the requisition cycle.{% endif %}
+                            {% elif action == 'can_visualizar' %}{% if lang == 'pt' %}Apenas leitura — consulta requisições, relatórios e exporta PDFs sem alterar dados.{% else %}Read-only — view requisitions, reports and export PDFs without modifying data.{% endif %}
+                            {% elif action == 'can_admin' %}{% if lang == 'pt' %}Acesso completo ao painel de administração.{% else %}Full access to the administration panel.{% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

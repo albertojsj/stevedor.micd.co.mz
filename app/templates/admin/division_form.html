@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'new' %}{{ t('div_new') }}{% else %}{{ t('div_edit') }}{% endif %} - MICD Stevedore{% endblock %}
+{% block page_title %}{% if action == 'new' %}{{ t('div_new') }}{% else %}{{ t('div_edit') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_name') }} *</label>
+                        <input type="text" name="name" class="form-control" value="{{ division.name if division else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_code') }} *</label>
+                        <input type="text" name="code" class="form-control" value="{{ division.code if division else '' }}" required maxlength="20">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_department') }}</label>
+                        <select name="department_id" class="form-select">
+                            <option value="">— {{ t('generic_select') }} —</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if division and division.department_id == dept.id %}selected{% endif %}>
+                                {{ dept.name }} ({{ dept.code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_description') }}</label>
+                        <textarea name="description" class="form-control" rows="2">{{ division.description if division and division.description else '' }}</textarea>
+                    </div>
+                    {% if action == 'edit' %}
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="active" id="active" {% if division.active %}checked{% endif %}>
+                            <label class="form-check-label" for="active">{{ t('div_title') }} {{ t('field_active') }}</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ t('btn_save') }}</button>
+                        <a href="{{ url_for('admin.divisions') }}" class="btn btn-outline-secondary">{{ t('btn_cancel') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

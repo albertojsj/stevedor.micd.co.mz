@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('req_title_new') }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ t('req_title_new') }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .division-panel { border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 1rem; overflow: hidden; }
+    .division-header { background: #edf2f7; padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .division-body { padding: 1rem; display: none; }
+    .division-body.active { display: block; }
+    .staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; }
+    .staff-item label { font-size: 0.8rem; font-weight: 600; color: #4a5568; }
+    .total-badge { background: #ebf8ff; border: 1px solid #bee3f8; border-radius: 4px; padding: 0.2rem 0.5rem; font-size: 0.8rem; font-weight: 700; color: #2b6cb0; }
+    .category-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: #718096; font-weight: 600; margin-top: 0.5rem; margin-bottom: 0.25rem; }
+    .dept-section { border-left: 3px solid #3b82f6; padding-left: 0.5rem; margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('req.new_requisition') }}">
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold">{{ t('req_date') }} *</label>
+                            <input type="date" name="requisition_date" class="form-control" value="{{ today }}" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label fw-semibold">{{ t('req_shift') }} *</label>
+                            <select name="shift_id" class="form-select" required>
+                                <option value="">{{ t('req_select_shift') }}</option>
+                                {% for shift in shifts %}
+                                <option value="{{ shift.id }}">{{ shift.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <h6 class="fw-bold text-muted mb-2"><i class="fas fa-building me-2"></i>{{ t('req_divisions_staff') }}</h6>
+            <p class="small text-muted mb-3">{{ t('req_divisions_help') }}</p>
+
+            {% set ns = namespace(current_dept=None) %}
+            {% for division in divisions %}
+                {% set dept_name = division.department.name if division.department else t('req_other_divisions') %}
+                {% if dept_name != ns.current_dept %}
+                    {% if ns.current_dept is not none %}
+                    </div>
+                    {% endif %}
+                    {% set ns.current_dept = dept_name %}
+                    <div class="dept-section mb-3">
+                    <div class="dept-header d-flex align-items-center mb-2 px-2 py-1" style="background:#dbeafe;border-radius:6px;">
+                        <i class="fas fa-sitemap me-2 text-primary"></i>
+                        <span class="fw-bold text-primary">{{ dept_name }}</span>
+                    </div>
+                {% endif %}
+                <div class="division-panel ms-2" id="panel-{{ division.id }}">
+                    <div class="division-header" onclick="toggleDivision({{ division.id }})">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox"
+                                       name="div_{{ division.id }}_enabled"
+                                       id="div_{{ division.id }}_enabled"
+                                       onchange="toggleDivisionCheck({{ division.id }}, this)"
+                                       onclick="event.stopPropagation()">
+                                <label class="form-check-label fw-bold" for="div_{{ division.id }}_enabled"
+                                       onclick="event.stopPropagation()">
+                                    {{ division.name }}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="total-badge" id="total-{{ division.id }}">0 {{ t('req_workers_label') }}</span>
+                            <i class="fas fa-chevron-down" id="chevron-{{ division.id }}"></i>
+                        </div>
+                    </div>
+                    <div class="division-body" id="body-{{ division.id }}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">{{ t('req_bookings') }}</label>
+                            <input type="text" name="div_{{ division.id }}_bookings" class="form-control form-control-sm"
+                                   placeholder="{{ t('req_bookings_ph') }}">
+                            <div class="form-text">{{ t('req_bookings_help') }}</div>
+                        </div>
+
+                        <div class="staff-grid">
+                            {% for ot in operator_types %}
+                            <div class="staff-item">
+                                <label>{{ ot.name }}</label>
+                                <input type="number" name="div_{{ division.id }}_ot_{{ ot.id }}"
+                                       class="form-control form-control-sm staff-qty"
+                                       data-div="{{ division.id }}" min="0" value="0">
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mt-3">
+                            <label class="form-label small fw-semibold">{{ t('req_extra_notes') }}</label>
+                            <textarea name="div_{{ division.id }}_notes" class="form-control form-control-sm" rows="2"
+                                      placeholder="{{ t('req_notes_ph') }}"></textarea>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+            {% if ns.current_dept is not none %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-12">
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane me-2"></i>{{ t('req_submit') }}
+                </button>
+                <a href="{{ url_for('req.dashboard') }}" class="btn btn-outline-secondary">{{ t('btn_cancel') }}</a>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var WORKERS_LABEL = '{{ t('req_workers_label') }}';
+
+function toggleDivision(divId) {
+    const body = document.getElementById('body-' + divId);
+    const chevron = document.getElementById('chevron-' + divId);
+    const checkbox = document.getElementById('div_' + divId + '_enabled');
+    if (!checkbox.checked) {
+        checkbox.checked = true;
+        body.classList.add('active');
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        body.classList.toggle('active');
+        chevron.style.transform = body.classList.contains('active') ? 'rotate(180deg)' : '';
+    }
+}
+
+function toggleDivisionCheck(divId, checkbox) {
+    const body = document.getElementById('body-' + divId);
+    const chevron = document.getElementById('chevron-' + divId);
+    if (checkbox.checked) {
+        body.classList.add('active');
+        chevron.style.transform = 'rotate(180deg)';
+    } else {
+        body.classList.remove('active');
+        chevron.style.transform = '';
+    }
+}
+
+document.querySelectorAll('.staff-qty').forEach(function(input) {
+    input.addEventListener('input', function() {
+        const divId = this.getAttribute('data-div');
+        const inputs = document.querySelectorAll('[data-div="' + divId + '"]');
+        let total = 0;
+        inputs.forEach(function(inp) { total += parseInt(inp.value || 0); });
+        document.getElementById('total-' + divId).textContent = total + ' ' + WORKERS_LABEL;
+    });
+});
+</script>
+{% endblock %}

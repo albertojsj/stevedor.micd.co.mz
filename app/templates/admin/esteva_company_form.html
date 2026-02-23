@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'new' %}{{ t('co_new') }}{% else %}{{ t('co_edit') }}{% endif %} - MICD{% endblock %}
+{% block page_title %}{% if action == 'new' %}{{ t('co_new') }}{% else %}{{ t('co_edit') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_name') }} *</label>
+                        <input type="text" name="name" class="form-control" value="{{ company.name if company else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ t('field_code') }} *</label>
+                        <input type="text" name="code" class="form-control" value="{{ company.code if company else '' }}" required maxlength="10" style="text-transform:uppercase;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Contacto</label>
+                        <textarea name="contact_info" class="form-control" rows="2">{{ company.contact_info if company and company.contact_info else '' }}</textarea>
+                    </div>
+                    {% if action == 'edit' %}
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="active" id="active" {% if company.active %}checked{% endif %}>
+                            <label class="form-check-label" for="active">{{ t('field_active') }}</label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>{{ t('btn_save') }}</button>
+                        <a href="{{ url_for('admin.esteva_companies') }}" class="btn btn-outline-secondary">{{ t('btn_cancel') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

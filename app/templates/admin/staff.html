@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Trabalhadores - MICD Stevedore{% endblock %}
+{% block page_title %}Gestão de Trabalhadores{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between py-3">
+        <h6 class="mb-0">Trabalhadores <span class="badge bg-secondary ms-2">{{ staff|length }}</span></h6>
+        <a href="{{ url_for('admin.new_staff') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i>Novo Trabalhador
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead class="table-light">
+                    <tr><th>Nome</th><th>Nº Funcionário</th><th>Categoria</th><th>Estado</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                    {% for member in staff %}
+                    <tr>
+                        <td>{{ member.name }}</td>
+                        <td><span class="badge bg-light text-dark">{{ member.employee_id }}</span></td>
+                        <td class="small">{{ member.category }}</td>
+                        <td>{% if member.active %}<span class="badge bg-success">Ativo</span>{% else %}<span class="badge bg-secondary">Inativo</span>{% endif %}</td>
+                        <td>
+                            <a href="{{ url_for('admin.edit_staff', staff_id=member.id) }}" class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i></a>
+                            <form method="POST" action="{{ url_for('admin.delete_staff', staff_id=member.id) }}" class="d-inline"
+                                  onsubmit="return confirm('Eliminar trabalhador {{ member.name }}?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

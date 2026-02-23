@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('shift_title') }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ t('shift_title') }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">{{ t('shift_title') }}</h6>
+        <a href="{{ url_for('admin.new_shift') }}" class="btn btn-primary btn-sm">
+            <i class="fas fa-plus me-1"></i>{{ t('shift_new') }}
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>{{ t('field_name') }}</th>
+                    <th>{{ t('shift_start') }}</th>
+                    <th>{{ t('shift_end') }}</th>
+                    <th>{{ t('field_status') }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in shifts %}
+                <tr>
+                    <td class="fw-semibold">{{ shift.name }}</td>
+                    <td>{{ shift.start_time }}</td>
+                    <td>{{ shift.end_time }}</td>
+                    <td>
+                        {% if shift.active %}
+                        <span class="badge bg-success">{{ t('field_active') }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ t('field_inactive') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('admin.edit_shift', shift_id=shift.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('admin.delete_shift', shift_id=shift.id) }}" style="display:inline"
+                              onsubmit="return confirm('{{ t('shift_delete_confirm') }} {{ shift.name }}?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-3">{{ t('generic_no_data') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

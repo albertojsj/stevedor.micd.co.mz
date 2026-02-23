@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('dash_title') }} - MICD Stevedore{% endblock %}
+{% block page_title %}{{ t('dash_title') }}{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#1a365d,#2c5282)">
+            <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+            <div>
+                <div class="stat-value">{{ total }}</div>
+                <div class="stat-label">{{ t('dash_total_req') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#d69e2e,#b7791f)">
+            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div>
+                <div class="stat-value">{{ pending }}</div>
+                <div class="stat-label">{{ t('dash_pending') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#2c7a7b,#285e61)">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div>
+                <div class="stat-value">{{ allocated }}</div>
+                <div class="stat-label">{{ t('dash_allocated') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#276749,#22543d)">
+            <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+            <div>
+                <div class="stat-value">{{ validated }}</div>
+                <div class="stat-label">{{ t('dash_validated') }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {% if action_items %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between py-3">
+                <h6 class="mb-0"><i class="fas fa-bell me-2 text-warning"></i>{{ t('dash_pending_actions') }}</h6>
+                <span class="badge bg-warning">{{ action_items|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ t('field_reference') }}</th>
+                                <th>{{ t('field_created_by') }}</th>
+                                <th>{{ t('field_date') }}</th>
+                                <th>{{ t('field_status') }}</th>
+                                <th>{{ t('field_workers') }}</th>
+                                <th>{{ t('field_actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in action_items %}
+                            <tr>
+                                <td><a href="{{ url_for('req.view_requisition', req_id=req.id) }}" class="fw-bold text-decoration-none">{{ req.ref_number }}</a></td>
+                                <td>{{ req.creator.name }}</td>
+                                <td>{{ req.requisition_date.strftime('%d/%m/%Y') }}</td>
+                                <td><span class="badge badge-status-{{ req.status }}">{{ req.status_label }}</span></td>
+                                <td>{{ req.total_workers }}</td>
+                                <td>
+                                    <a href="{{ url_for('req.view_requisition', req_id=req.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye"></i> {{ t('btn_view') }}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Allocation matrix: company × operator type -->
+    {% if companies and operator_types %}
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header py-3">
+                <h6 class="mb-0"><i class="fas fa-table me-2 text-primary"></i>{{ t('dash_alloc_matrix_title') }}</h6>
+                <small class="text-muted">{{ t('dash_alloc_matrix_sub') }}</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm mb-0 align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="text-nowrap">{{ t('dash_company') }}</th>
+                                {% for ot in operator_types %}
+                                <th class="text-center text-nowrap">{{ ot.name }}</th>
+                                {% endfor %}
+                                <th class="text-center fw-bold">{{ t('field_total') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for co in companies %}
+                            <tr>
+                                <td class="fw-semibold text-nowrap">{{ co.name }}</td>
+                                {% for ot in operator_types %}
+                                {% set qty = alloc_matrix[co.id][ot.id] %}
+                                <td class="text-center {% if qty > 0 %}text-dark{% else %}text-muted{% endif %}">
+                                    {% if qty > 0 %}{{ qty }}{% else %}—{% endif %}
+                                </td>
+                                {% endfor %}
+                                <td class="text-center fw-bold {% if company_totals[co.id] > 0 %}table-primary{% endif %}">
+                                    {{ company_totals[co.id] or '—' }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th>{{ t('field_total') }}</th>
+                                {% for ot in operator_types %}
+                                <th class="text-center">{{ optype_totals[ot.id] or '—' }}</th>
+                                {% endfor %}
+                                <th class="text-center table-primary fw-bold">{{ grand_total or '—' }}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between py-3">
+                <h6 class="mb-0"><i class="fas fa-history me-2"></i>{{ t('dash_recent_req') }}</h6>
+                <a href="{{ url_for('req.list_requisitions') }}" class="btn btn-sm btn-outline-primary">{{ t('dash_view_all') }}</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent %}
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ t('field_reference') }}</th>
+                                <th>{{ t('field_created_by') }}</th>
+                                <th>{{ t('dash_req_date') }}</th>
+                                <th>{{ t('field_status') }}</th>
+                                <th>{{ t('field_workers') }}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in recent %}
+                            <tr>
+                                <td><a href="{{ url_for('req.view_requisition', req_id=req.id) }}" class="fw-bold text-decoration-none">{{ req.ref_number }}</a></td>
+                                <td>{{ req.creator.name }}</td>
+                                <td>{{ req.requisition_date.strftime('%d/%m/%Y') }}</td>
+                                <td><span class="badge badge-status-{{ req.status }}">{{ req.status_label }}</span></td>
+                                <td>{{ req.total_workers }}</td>
+                                <td>
+                                    <a href="{{ url_for('req.view_requisition', req_id=req.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                    <p>{{ t('dash_no_req') }}</p>
+                    {% if current_user.can_create_requisition() %}
+                    <a href="{{ url_for('req.new_requisition') }}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-plus me-1"></i> {{ t('dash_create_first') }}
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
